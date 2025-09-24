@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <title>نموذج تسجيل (بموافقة)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    body{font-family:Arial, sans-serif;background:#f7f9fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .card{background:#fff;padding:24px;border-radius:10px;box-shadow:0 6px 18px rgba(20,30,50,0.08);width:360px}
+    h2{margin:0 0 12px;font-size:20px;color:#222;text-align:center}
+    label{display:block;margin-top:10px;font-size:14px;color:#333}
+    input[type="text"], input[type="email"]{
+      width:100%;padding:10px;border-radius:6px;border:1px solid #d6dbe3;margin-top:6px;font-size:15px;
+    }
+    .row{display:flex;gap:8px}
+    button{width:100%;margin-top:14px;padding:11px;border-radius:8px;border:none;background:#007bff;color:#fff;font-size:16px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .consent{display:flex;align-items:center;gap:8px;margin-top:12px}
+    .msg{margin-top:12px;font-size:14px;color:#006600;min-height:18px}
+    .error{color:#c0392b}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>سجل باش توصلنا</h2>
+
+    <label for="name">الاسم</label>
+    <input id="name" type="text" placeholder="الاسم الكامل"/>
+
+    <label for="email">الإيميل</label>
+    <input id="email" type="email" placeholder="example@domain.com"/>
+
+    <div class="consent">
+      <input id="agree" type="checkbox"/>
+      <label for="agree" style="margin:0;font-size:13px">أوافق على تخزين ومعالجة بياناتي كما هو موضح في <a href="#" target="_blank">سياسة الخصوصية</a></label>
+    </div>
+
+    <!-- reCAPTCHA placeholder (انظر التعليمات لتفعيل) -->
+    <div style="margin-top:8px;font-size:12px;color:#666">* قد يُطلب منك التحقق عبر CAPTCHA لحماية النموذج</div>
+
+    <button id="submitBtn" disabled>أرسل</button>
+
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <script>
+    // --- إعداد بسيط لواجهة المستخدم + إرسال إلى Formspree ---
+    // خطوة مهمة: استبدل FORM_ENDPOINT بالـ URL اللي يعطيوه لك في Formspree بعد إنشاء فورم.
+    const FORM_ENDPOINT = "https://formspree.io/f/yourFormId"; // <- عوّض هذا بالـ endpoint ديالك
+
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const agree = document.getElementById('agree');
+    const submitBtn = document.getElementById('submitBtn');
+    const msg = document.getElementById('msg');
+
+    // تفعيل زر الإرسال فقط إذا وافق المستخدم ومدخلات صحيحة
+    function validate() {
+      const emailValid = /\S+@\S+\.\S+/.test(emailInput.value);
+      submitBtn.disabled = !(agree.checked && emailValid && nameInput.value.trim().length>0);
+    }
+    nameInput.addEventListener('input', validate);
+    emailInput.addEventListener('input', validate);
+    agree.addEventListener('change', validate);
+
+    submitBtn.addEventListener('click', async () => {
+      msg.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري الإرسال...";
+
+      const payload = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        consent: agree.checked
+      };
+
+      try {
+        const resp = await fetch(FORM_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (resp.ok) {
+          msg.style.color = "#006600";
+          msg.textContent = "تم التسجيل بنجاح — شكراً! ✅";
+          nameInput.value = "";
+          emailInput.value = "";
+          agree.checked = false;
+        } else {
+          const data = await resp.json().catch(()=>({}));
+          msg.style.color = "#c0392b";
+          msg.textContent = data.error || "فشل الإرسال، حاول مرة أخرى.";
+        }
+      } catch (err) {
+        msg.style.color = "#c0392b";
+        msg.textContent = "خطأ في الاتصال، تفقد الانترنت أو جرب لاحقاً.";
+      } finally {
+        submitBtn.textContent = "أرسل";
+        validate();
+      }
+    });
+  </script>
+</body>
+</html>
